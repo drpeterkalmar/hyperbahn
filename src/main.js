@@ -479,7 +479,7 @@ function itemZustand() {
   a.art = w.item; a.dreht = w.roulette > 0;
   const kz = w.item ? ITEM_KURZ[w.item] : a.dreht ? ALLE_ZEICHEN[Math.floor(praes * 12) % ALLE_ZEICHEN.length] : null;
   a.zeichen = kz ? kz[0] : ''; a.name = !kz || a.dreht ? '' : w.stueck > 1 ? `${kz[1]} ×${w.stueck}` : kz[1];
-  a.gefahr = d < 300 ? `⚠ RAKETE ${Math.max(10, Math.round(d / 10) * 10)} m` : '';
+  a.gefahr = d < 300 ? `⚠ RAKETE HINTEN ${Math.max(10, Math.round(d / 10) * 10)} m` : '';
   if (a.gefahr && ton && praes > warnTon) { ton.ereignis('warnung'); warnTon = praes + Math.max(0.15, d / 500); }
   return a;
 }

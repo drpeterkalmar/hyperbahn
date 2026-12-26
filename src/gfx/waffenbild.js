@@ -16,11 +16,11 @@ export class WaffenBild {
     // Item-Box: dunkler Kern + Leuchtrahmen (zwölf Kanten als dünne Quader in einer Geometrie)
     this.kern = inst(new THREE.BoxGeometry(1.5, 1.5, 1.5), LEUCHT(0.55, 0.3, 0.0, 0.6), MAX.boxen);
     this.rahmen = inst(kanten(2.1, 0.2), FEST(1.5, 0.95, 0.03), MAX.boxen);
-    this.minen = inst(new THREE.IcosahedronGeometry(0.72, 0), FEST(0.1, 0.0, 0.01), MAX.minen);
-    this.dornen = inst(new THREE.IcosahedronGeometry(0.98, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 0.05, 0.03), wireframe: true }), MAX.minen);
+    this.minen = inst(new THREE.IcosahedronGeometry(1.0, 0), FEST(0.06, 0.0, 0.01), MAX.minen);
+    this.dornen = inst(new THREE.IcosahedronGeometry(1.4, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.8, 0.03, 0.02), wireframe: true }), MAX.minen);
     this.geschosse = inst(new THREE.OctahedronGeometry(0.6, 0), FEST(1, 1, 1), MAX.geschosse);
     this.schilde = inst(new THREE.IcosahedronGeometry(2.1, 1), Object.assign(LEUCHT(1, 1, 1, 0.3), { wireframe: true }), MAX.schilde);
-    this.knaelle = inst(new THREE.IcosahedronGeometry(1, 3), LEUCHT(1, 1, 1, 0.4), KNALL);
+    this.knaelle = inst(new THREE.IcosahedronGeometry(1, 3), LEUCHT(1, 1, 1, 0.22), KNALL);
     this.knall = []; this.zeit = 0;
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(); this._c = new THREE.Color();
     this._x = new THREE.Vector3(); this._y = new THREE.Vector3(); this._z = new THREE.Vector3(); this._d = new THREE.Quaternion(); this._oben = new THREE.Vector3(0, 1, 0);
@@ -64,7 +64,7 @@ export class WaffenBild {
     n = 0;
     for (const x of W.minen) {
       if (n >= MAX.minen) break;
-      this.lage(W.bahn, x.s, x.u, 0.9, p, q);
+      this.lage(W.bahn, x.s, x.u, 1.3, p, q);
       m.compose(p, q.multiply(this._d), s.setScalar(ruhig ? 1.1 : 1 + 0.18 * Math.sin(t * 9 + x.id)));
       this.minen.setMatrixAt(n, m); this.dornen.setMatrixAt(n++, m);
     }
@@ -75,7 +75,7 @@ export class WaffenBild {
       this.lage(W.bahn, x.s, x.u, 1.3, p, q);
       const f = GESCHOSS[x.art];
       this.geschosse.setColorAt(n, this._c.setRGB(f[0], f[1], f[2]));
-      this.geschosse.setMatrixAt(n++, m.compose(p, q, s.set(1.1, 1.1, x.art === 'pulsSchuss' ? 4 : 5.5)));
+      this.geschosse.setMatrixAt(n++, m.compose(p, q, s.set(1.5, 1.5, x.art === 'pulsSchuss' ? 4 : 6.5)));
       if (dt > 0) this.funken.spruehe(p, NULL, 2, 5, f);
     }
     fertig(this.geschosse, n);
