@@ -2,7 +2,7 @@
 
 Kurzfassung je Version; Details in den Berichten (`*_BERICHT.md`).
 
-## NEU (Phase 2: Waffen und Items)
+## 0.1.20 – 26.12.2026 (Phase 2: Waffen und Items)
 - **Item-Boxen** auf jeder Strecke (5–9 Reihen zu vier Boxen), Ziehung nach Platz: hinten gibt es die stärkeren Items.
 - **Items:** Boost-Zelle (1× oder 3×), Überladung, Phasen-Turbo (unverwundbar), Schild (fängt einen Treffer ab), Mine,
   Puls-Schuss (Dreher, prallt an Wänden ab), Lenkrakete, Spitzenjäger (jagt den Ersten), EMP-Welle (bremst alle anderen 2 s).

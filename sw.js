@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = 'ee4d3554cb';
+const VERSION = 'f8ff1e1089';
 const CACHE = 'hyperbahn-' + VERSION;
 const ASSETS = [
   './',
@@ -36,6 +36,7 @@ const ASSETS = [
   'src/game/items.js',
   'src/game/momente.js',
   'src/game/rennen.js',
+  'src/game/waffen.js',
   'src/gfx/bahn_geo.js',
   'src/gfx/bahnmesh.js',
   'src/gfx/drohne.js',
@@ -58,6 +59,7 @@ const ASSETS = [
   'src/gfx/sog.js',
   'src/gfx/stadt.js',
   'src/gfx/stadt_plan.js',
+  'src/gfx/waffenbild.js',
   'src/main.js',
   'src/physics/fahrgefuehl.js',
   'src/physics/gleiter.js',
