@@ -3,8 +3,9 @@
 // Rein (Speicher wird übergeben: localStorage im Browser, ein Objekt mit getItem/setItem in Node-Tests).
 export const BESTZEIT_SPEICHER = 'hyperbahn-bestzeiten-v2';
 
-export function bestzeitSchluessel(bahn, runden) {
-  return `${bahn.fassung || 'lang'}|${runden}R|${Math.round(bahn.L)}m`;
+// mit Waffen eigene Bestzeiten (Boosts und Treffer verzerren die Zeit); ohne bleibt der alte Schlüssel
+export function bestzeitSchluessel(bahn, runden, waffen = false) {
+  return `${bahn.fassung || 'lang'}|${runden}R|${Math.round(bahn.L)}m${waffen ? '|waffen' : ''}`;
 }
 
 function lade(speicher) {

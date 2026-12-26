@@ -7,6 +7,7 @@
 import { Gleiter } from '../physics/gleiter.js';
 import { GEFUEHL, startWertung } from '../physics/fahrgefuehl.js';
 import { gummiband } from '../ai/gummiband.js';
+import { Waffen } from './waffen.js';
 import { VORLAGE, SPIEL, BOOST, SOG, GLEITER } from '../config.js';
 
 export const START = { reihe: 22, quer: 5.5, vorStrich: 12, countdown: 3 };
@@ -34,6 +35,8 @@ export class Rennen {
       };
     });
     this.gleiter = this.alle.map((t) => t.g);
+    // Items und Waffen (Phase 2) nur auf Wunsch: opt.waffen = { seed, tabelle }; ohne = reines Rennen wie bis 0.1.19
+    this.waffen = opt.waffen ? new Waffen(this, opt.waffen) : null;
     this.paarPause = new Map();   // Gleiter-Paar → Schritte ohne neuen Stoß-Impuls (weicher Stoß)
     this.paarLetzt = new Map();   // Gleiter-Paar → Rennzeit des letzten Stoßes (Folge-Stöße ohne Ton/Kamera)
     // fliegender Start (Abnahme, ?at=): kein Start-Boost-Fenster, nichts zu werten
@@ -72,13 +75,15 @@ export class Rennen {
     for (const t of this.alle) {
       let ein;
       if (t.ziel && t.spieler && !einSpieler && !t.pilot) ein = AUS;
-      else if (t.pilot && !(t.spieler && einSpieler)) ein = t.pilot.steuer(t.g, dt, this.gleiter);
+      else if (t.pilot && !(t.spieler && einSpieler)) ein = t.pilot.steuer(t.g, dt, this.waffen ? this.waffen.hindernisse(t) : this.gleiter);
       else ein = einSpieler || AUS;
+      if (this.waffen) this.waffen.eingabe(t, ein, dt);
       t.g.schritt(dt, ein);
       if (t.pilot && !t.spieler) this.kiFest(t, dt);
     }
     this.stoesse();
     this.fortschritt();
+    if (this.waffen) this.waffen.schritt(dt);
     this.revancheSchritt();
   }
 

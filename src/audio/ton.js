@@ -99,6 +99,15 @@ export class Ton {
       case 'startboost': ton(392, 784, 0.35, 'sawtooth', 0.8); break;
       case 'stotterer': ton(140, 90, 0.4, 'square', 0.5); break;
       case 'magnet': ton(300, 450, 0.2, 'sine', 0.5); break;
+      case 'itemBox': ton(660, 1320, 0.16, 'triangle', 0.6); break;
+      case 'item': ton(880, 1175, 0.14, 'triangle', 0.7); break;
+      case 'feuer': ton(720, 240, 0.22, 'sawtooth', 0.55); break;
+      case 'abschuss': ton(523, 1047, 0.3, 'triangle', 0.8); break;
+      case 'explosion': ton(170, 34, 0.75, 'sawtooth', 1.1 * staerke); ton(90, 28, 0.9, 'square', 0.7 * staerke); break;
+      case 'emp': ton(1400, 90, 0.55, 'square', 0.4); break;
+      case 'schildWeg': ton(1200, 500, 0.25, 'sine', 0.7); break;
+      case 'warnung': ton(1046, 1040, 0.09, 'square', 0.3); break;
+      case 'waffeNein': ton(200, 180, 0.08, 'square', 0.25); break;
       case 'absturz': ton(300, 60, 0.6, 'sawtooth', 0.7); break;
       // P1b: Energie
       case 'energieBoost': case 'rolleTurbo': ton(392, 784, 0.3, 'sawtooth', 0.7); break;

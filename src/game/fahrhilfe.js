@@ -43,7 +43,7 @@ export class Fahrhilfe {
   anwenden(g, roh, dt, andere = []) {
     const c = this.cfg, e = this.ein;
     e.bremseL = roh.bremseL || 0; e.bremseR = roh.bremseR || 0; e.rolle = roh.rolle || 0;
-    e.nase = roh.nase || 0; e.boost = roh.boost || 0; e.strafe = roh.strafe || 0;
+    e.nase = roh.nase || 0; e.boost = roh.boost || 0; e.strafe = roh.strafe || 0; e.feuer = roh.feuer || 0;
     // Auto-Gas: nur Leicht; „Gas weg“ (roh.gas < 0 = Bremstaste) bleibt möglich
     e.gas = c.autoGas ? (roh.gas < 0 ? 0 : 1) : clamp(roh.gas || 0, 0, 1);
     const auto = (c.autoGas && roh.gas >= 0) || !!roh.autoGas;   // Gas kommt automatisch (Leicht bzw. Touch)

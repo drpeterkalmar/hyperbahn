@@ -26,6 +26,8 @@ import { baueHimmel, neonUmgebung } from './gfx/himmel.js';
 import { Funken } from './gfx/funken.js';
 import { Bergung, baueDrohne } from './gfx/drohne.js';
 import { SogSchlieren } from './gfx/sog.js';
+import { WaffenBild } from './gfx/waffenbild.js';
+import { ITEM_KURZ } from './game/items.js';
 import { Hud, ladeEinstellungen } from './ui/hud.js';
 import { Minikarte } from './gfx/minikarte.js';
 import { GpuZeit } from './gfx/gpuzeit.js';
@@ -81,6 +83,7 @@ const szeneBereit = new Promise((ok) => { szeneDa = ok; });
 const blitze = new BlitzBremse({ reduziert: BLITZE.reduziert });
 const funken = new Funken(scene);
 const bergung = new Bergung(scene);   // Bergungs-Drohne nach Abflügen (Vorlage)
+const waffenBild = new WaffenBild(scene, funken);   // Items, Minen, Geschosse, Explosionen (Phase 2)
 const schlieren = new SogSchlieren(scene);   // Windschatten-Schlieren (P3)
 let ton = null;
 import('./audio/ton.js').then((m) => { ton = new m.Ton(); }).catch((e) => console.warn('Ton', e));
@@ -262,7 +265,7 @@ function cupWertung() {
   for (const e of sichtbar()) {
     try {
       const b = await ladeStrecke(e.id);
-      const bz = leseBestzeit(speicher, bestzeitSchluessel(b, rundenVon(e.id)));
+      const bz = leseBestzeit(speicher, bestzeitSchluessel(b, rundenVon(e.id), waffenAn(hud.einst)));
       hud.setzeVorschau(e.id, vorschauDaten(b), bz && bz.rennen != null ? `★ ${fmtTime(bz.rennen)}` : '');
     } catch (err) { console.warn('Vorschau', e.id, err); }
     await new Promise((r) => setTimeout(r, 30));
@@ -291,6 +294,7 @@ hud.k.pause.addEventListener('click', () => { laeuft = false; hud.zeigeMenue(tru
 hud.k.reset.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); ev.preventDefault(); eingabe.wuenscheReset(); });
 hud.zeigeMenue(true);
 
+function waffenAn(e) { return GEFUEHL.items !== 'aus' && e.waffen !== false; }
 function starte(e) {
   startAnalog = false;
   if (waermGruppe) { waermBilder = 0; vorwaermenEnde(); }
@@ -308,7 +312,10 @@ function starte(e) {
   teil.splice(platz - 1, 0, { ...TEAMS[0], name: 'DU', klasse: q.get('klasse') || e.klasse || 'mittel' });
   const at = startStelle();
   fliegend = at !== null;   // fliegender Start (Abnahme): kein Start-Boost-Fenster
-  rennen = new Rennen(bahn, teil, { runden: RUNDEN, ohneCountdown: at !== null });
+  // Waffen (Phase 2): Menü-Schalter, ?items=0 = aus; Renn-Seed zufällig oder ?rennseed=
+  const mitWaffen = waffenAn(e);
+  rennen = new Rennen(bahn, teil, { runden: RUNDEN, ohneCountdown: at !== null, waffen: mitWaffen ? { seed: q.has('rennseed') ? +q.get('rennseed') : 1 + Math.floor(Math.random() * 1e6), tabelle: GEFUEHL.items } : null });
+  waffenBild.setze(rennen.waffen); eingabe.waffen = mitWaffen;
   spielerT = rennen.spieler;
   if (at !== null) {
     // fliegender Start an einer Stelle (Abnahme/Screenshots): Feld versetzt dahinter, mit 85 % Höchsttempo
@@ -354,6 +361,11 @@ function ereignisse() {
     const g = t.g, ich = t === spielerT;
     for (const e of g.ereignisse) {
       if (e.art === 'wand' || e.art === 'aufsetzer') funken.spruehe(g.p, g.v, ich ? 40 : 15, 16);
+      if (e.art === 'explosion') {
+        const w = Math.hypot(g.p.x - spielerT.g.p.x, g.p.y - spielerT.g.p.y, g.p.z - spielerT.g.p.z);
+        waffenBild.explodiere(g, ich || w < 150 ? 1 : 0.35, ich);
+        if (!ich && w < 250) { if (ton) ton.ereignis('explosion', 0.5 * (1 - w / 250)); rig.stoss(0.35 * (1 - w / 250)); }
+      }
       if (!ich) continue;
       switch (e.art) {
         case 'pad': blitz(0.2 + 0.15 * e.staerke, [0.3, 1, 1]); rig.stoss(0.15); break;   // P1-Abnahme: 0,35+0,3 überstrahlte Pad-Ketten
@@ -376,6 +388,12 @@ function ereignisse() {
         case 'notlauf': hud.meldung('ENERGIE LEER – NOTLAUF', praes, 1.6); vibriere(40); break;
         case 'energieWarnung': hud.meldung('ENERGIE NIEDRIG – BOXENGASSE!', praes, 1.4); break;
         case 'patzer': hud.meldung('PATZER', praes, 1); break;
+        case 'item': vibriere(15); break;
+        case 'explosion': blitz(0.3, [1, 0.3, 0.08]); rig.stoss(1); vibriere(120); hud.meldung('GETROFFEN!', praes, 1.5); break;
+        case 'emp': blitz(0.28, [0.5, 0.2, 1]); vibriere(60); hud.meldung('EMP – SCHUB GESTÖRT', praes, 1.4); break;
+        case 'schildWeg': blitz(0.22, [0.2, 0.8, 1]); rig.stoss(0.4); hud.meldung('SCHILD HÄLT!', praes, 1); break;
+        case 'abschuss': hud.meldung(e.hart ? `💥 ${rennen.alle[e.wen].name} ERWISCHT` : `${rennen.alle[e.wen].name} GETROFFEN`, praes, 1.2); break;
+        case 'waffeNein': hud.meldung('HIER KEINE MINE', praes, 0.8); break;
         case 'absturz': hud.meldung('ABFLUG · BERGUNG', praes, 1.5); vibriere(60); break;
         case 'hartLandung': hud.meldung('HARTE LANDUNG', praes, 0.9); rig.stoss(0.6); break;
         case 'runde': hud.meldung(`RUNDE ${Math.min(e.runde + 1, rennen.runden)}`, praes, 1.2); break;
@@ -425,6 +443,7 @@ function speedOk(g) {
 function zuruecksetzen() {
   if (!rennen || !laeuft || rennen.phase !== 'rennen' || spielerT.ziel) return;
   const g = spielerT.g;
+  if (g.zustand === 'absturz' && g.absturzGrund === 'explosion') return;   // Respawn kommt nach 1,8 s von selbst
   let vMin = 0;
   for (const a of absprungS) { let d = a.s - g.sicherS; if (d < 0) d += bahn.L; if (d < 900) { vMin = a.vmin * 1.15; break; } }
   const r = g.zuruecksetzen(vMin);
@@ -436,7 +455,7 @@ function zuruecksetzen() {
 function bestzeit() {
   if (fliegend || autopilot || !spielerT.ziel) return null;
   let speicher = null; try { speicher = window.localStorage; } catch { /* privat */ }
-  const r = trageBestzeitEin(speicher, bestzeitSchluessel(bahn, rennen.runden), spielerT.ziel.zeit, spielerT.beste);
+  const r = trageBestzeitEin(speicher, bestzeitSchluessel(bahn, rennen.runden, !!rennen.waffen), spielerT.ziel.zeit, spielerT.beste);
   const name = bahn.id === 'megastadt' ? 'Megastadt Kurz' : bahn.id === 'megastadt-lang' ? 'Megastadt Lang' : bahn.name;
   return { ...r.neu, neuRennen: r.neuRennen && !!r.alt, neuRunde: r.neuRunde && !!r.alt, titel: `Bestzeit ${name} · ${rundenText(rennen.runden)}` };
 }
@@ -450,6 +469,19 @@ function tasteZustand(g) {
     : !g.rolle && (VE.an ? VE.rolle <= 0 || (!g.gerollt && g.schild >= VE.rolle + VE.rolleMin) : !g.gerollt);
   if (!VE.an && g.boden) tasteAus.moeglich = false;   // P3 ohne Energie: am Boden keine Funktion (nur Rolle im Sprung)
   return tasteAus;
+}
+
+// Item-Feld im HUD: gezogenes Item, laufende Ziehung (Zeichen wechseln) und Warnung vor Verfolgern
+const itemAus = { art: null, zeichen: '', name: '', dreht: false, gefahr: '' }, ALLE_ZEICHEN = Object.values(ITEM_KURZ);
+let warnTon = 0;
+function itemZustand() {
+  const W = rennen.waffen, w = W.st[spielerT.k], a = itemAus, d = W.verfolger(spielerT.k);
+  a.art = w.item; a.dreht = w.roulette > 0;
+  const kz = w.item ? ITEM_KURZ[w.item] : a.dreht ? ALLE_ZEICHEN[Math.floor(praes * 12) % ALLE_ZEICHEN.length] : null;
+  a.zeichen = kz ? kz[0] : ''; a.name = !kz || a.dreht ? '' : w.stueck > 1 ? `${kz[1]} ×${w.stueck}` : kz[1];
+  a.gefahr = d < 300 ? `⚠ RAKETE ${Math.max(10, Math.round(d / 10) * 10)} m` : '';
+  if (a.gefahr && ton && praes > warnTon) { ton.ereignis('warnung'); warnTon = praes + Math.max(0.15, d / 500); }
+  return a;
 }
 
 // --- Hauptschleife ---
@@ -502,7 +534,8 @@ function bild() {
       if (cw && !cw.naechste) cup = null;
     }
     const bergZeit = VORLAGE.bergung.zeit > 0 ? VORLAGE.bergung.zeit : 1.6;
-    rennen.alle.forEach((t, k) => { meshes[k].setzeLage(t.g); bergung.update(dt, t.g, meshes[k], bergZeit); meshes[k].update(dt, t.g, t === spielerT ? spielerT.ein : t.pilot && t.pilot.ein); });
+    rennen.alle.forEach((t, k) => { meshes[k].setzeLage(t.g); const knall = t.g.zustand === 'absturz' && t.g.absturzGrund === 'explosion'; meshes[k].gruppe.visible = meshes[k].spur.visible = !knall; if (!knall) bergung.update(dt, t.g, meshes[k], bergZeit); meshes[k].update(dt, t.g, t === spielerT ? spielerT.ein : t.pilot && t.pilot.ein); });
+    waffenBild.update(dt, rennen.alle, blitze.reduziert);
     schlieren.update(dt, g, g.sogVor >= 0 ? rennen.gleiter[g.sogVor] : null);
     rig.update(dt, g, fx);
     const schein = praes < scheinBis ? 1 : 0;   // Schein-Akzent online: kurzer Ran-Zoom statt Zeitlupe
@@ -513,7 +546,7 @@ function bild() {
       zeit: rennen.zeit - spielerT.rundenStart, beste: spielerT.beste, schild: VE.an ? g.schild : null,
       sog: g.sog, sogLade: g.sogZeit / SOG.lade, boost: Math.min(1, (g.boost + g.mt) / BOOST.deckel),
       magnet: !!(g.q.flags & F_MAGNET), speedOk: speedOk(g), countdown: rennen.countdown,
-      warn: VE.an && g.schild < VE.warnung, taste: tasteZustand(g),
+      warn: VE.an && g.schild < VE.warnung, taste: tasteZustand(g), item: rennen.waffen ? itemZustand() : null,
     }, praes);
     document.body.classList.toggle('ruhig', blitze.reduziert);
     if (VORLAGE.flug.an) hud.flugMesser(!g.boden && g.zustand === 'fahrt', g.luftZeit, praes);
@@ -590,6 +623,7 @@ async function vorwaermen() {
   scene.add(g); waermGruppe = g;
   funken.spruehe(g.position, NULL3, 30, 4); funken.spruehe(g.position, NULL3, 10, 4, DRIFT_FARBEN[2]);
   schlieren.linien.visible = true;
+  if (waffenAn(hud.einst)) waffenBild.waerme(g.position);
   karteRechteck();
   for (const t of scheinFeld) t.g.p.copy(g.position);
   try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); } catch (e) { console.warn('Vorwärmen', e); }
@@ -599,7 +633,7 @@ async function vorwaermen() {
 }
 function vorwaermenEnde() {
   if (waermGruppe) { scene.remove(waermGruppe); waermGruppe = null; }
-  schlieren.linien.visible = false;
+  schlieren.linien.visible = false; waffenBild.waermeEnde();
 }
 
 // erste Strecke laden, dann zeichnen; ?cup=1 wählt den Cup, ?autostart=1 startet sofort

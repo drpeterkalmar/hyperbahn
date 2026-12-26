@@ -69,7 +69,7 @@ export const GEFUEHL = {
   fov: 62,            // ?fov=      Grund-Sichtfeld (vertikal)
   fovBoost: 12,       // ?fovboost=
   fovSprung: 18, fovTreffer: 10, fovRate: 40, fovZurueck: 24,
-  items: 'hb',        // ?items=hb|ref (Phase 2)
+  items: 'hb',        // ?items=hb|ref, 0 = reines Rennen ohne Waffen
 };
 
 export function leseGefuehl(search) {
@@ -84,7 +84,7 @@ export function leseGefuehl(search) {
     const g = q.get('gummiband');
     GEFUEHL.gummiband = g === '0' ? 0 : g === '1' ? 0.5 : g === '2' ? 1 : clamp(z('gummiband', 0.5), 0, 1);
   }
-  if (q.has('items')) GEFUEHL.items = q.get('items') === 'hb' ? 'hb' : 'ref';
+  if (q.has('items')) GEFUEHL.items = { hb: 'hb', 0: 'aus' }[q.get('items')] || 'ref';
   return q;
 }
 

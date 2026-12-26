@@ -11,6 +11,12 @@ export const ITEM_ARTEN = {
   empWelle: 'EMP-Welle', phasenTurbo: 'Phasen-Turbo',
 };
 
+// kurz für Taste und Anzeige: [Zeichen, Name]
+export const ITEM_KURZ = {
+  boostZelle: ['⚡', 'BOOST'], dreifachZelle: ['⚡', 'BOOST'], ueberladung: ['🔥', 'ÜBERLADUNG'], mine: ['💣', 'MINE'], schildLadung: ['🛡', 'SCHILD'],
+  pulsSchuss: ['🔵', 'PULS'], lenkrakete: ['🚀', 'RAKETE'], spitzenjaeger: ['🎯', 'JÄGER'], empWelle: ['🌀', 'EMP'], phasenTurbo: ['🌟', 'PHASE'],
+};
+
 // Hyperbahn-Tabelle (Datenblatt 4b)
 export const ITEMS_HB = {
   boostZelle: [10, 10, 5, 5, 5, 0, 0, 0],

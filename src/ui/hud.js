@@ -10,7 +10,7 @@ import { Vorschau } from './vorschau.js';
 const SPEICHER = 'hyperbahn-einstellungen';
 // P1b: `runden` nicht mehr gemerkt (kommt aus der Strecken-Fassung, Rennen ≤ 5 min); alte gespeicherte 3 Runden zählen nicht
 // P2: `strecke` = Strecken-Id aus dem Register (alte Werte kurz/lang gelten als Megastadt kurz/lang)
-export const STANDARD = { hilfe: 'leicht', klasse: 'mittel', gegner: 7, ki: 'mittel', blitzeReduziert: false, action: 1, horizont: false, ton: true, strecke: 'megastadt', karte: '3d', karteNord: false };
+export const STANDARD = { hilfe: 'leicht', klasse: 'mittel', gegner: 7, ki: 'mittel', blitzeReduziert: false, action: 1, horizont: false, ton: true, strecke: 'megastadt', karte: '3d', karteNord: false, waffen: true };
 
 export function ladeEinstellungen() {
   try { const e = { ...STANDARD, ...JSON.parse(localStorage.getItem(SPEICHER) || '{}') }; delete e.runden; return e; } catch { return { ...STANDARD }; }
@@ -45,6 +45,8 @@ export class Hud {
         <div class="balken boost"><i data-k="boost"></i><b>BOOST</b></div>
       </div>
       <div class="hinweis sog" data-k="sog"><span data-k="sogT">WINDSCHATTEN</span><div class="sog-balken"><i data-k="sogI"></i></div></div>
+      <div class="item" data-k="item"><span data-k="itemZ"></span><b data-k="itemN"></b></div>
+      <div class="hinweis gefahr" data-k="gefahr"></div>
       <div class="hinweis magnet" data-k="magnet">⟁ MAGNET</div>
       <div class="hinweis speed" data-k="speed">SPEED OK</div>
       <div class="countdown" data-k="countdown"></div>
@@ -96,6 +98,7 @@ export class Hud {
         <label>Gleiter-Klasse</label>${wahl('klasse', [['leicht', 'Leicht (spritzig)'], ['mittel', 'Mittel'], ['schwer', 'Schwer (rammt)']])}
         <label>Gegner</label>${wahl('gegner', [[0, '0'], [3, '3'], [7, '7']])}
         <label>KI-Stärke</label>${wahl('ki', [['leicht', 'Leicht'], ['mittel', 'Mittel'], ['profi', 'Profi']])}
+        <label>🚀 Waffen & Items</label>${wahl('waffen', [[true, 'An'], [false, 'Aus']])}
         <label>🎬 Action-Momente</label>${wahl('action', [[0, 'Aus'], [1, 'Selten'], [2, 'Oft']])}
         <label>⚡ Blitze reduzieren</label>${wahl('blitzeReduziert', [[false, 'Aus'], [true, 'An']])}
         <label>Horizont halten</label>${wahl('horizont', [[false, 'Aus'], [true, 'An']])}
@@ -105,7 +108,7 @@ export class Hud {
       </div>
       <button class="credits-knopf">Credits</button>
       <div class="version">v${VERSION}</div>
-      <div class="steuerung">← → lenken · ↑ Gas (kurz vor „Grün“ tippen = Start-Boost) · Q/E Luftbremsen · in der Kurve Luftbremse innen halten = Drift, kurz lösen und neu ziehen = Turbo-Stufe · Leertaste: im Sprung Barrel-Roll (Turbo bei der Landung) · hinter einem Gegner Windschatten, voll geladen ausscheren = Schleuder-Boost · Y/X seitwärts · in der Luft ↓ = Nase hoch, ↑ neu drücken = Nase runter (über den Absprung gehaltenes Gas verstellt die Nase nie)</div>`;
+      <div class="steuerung">← → lenken · ↑ Gas (kurz vor „Grün“ tippen = Start-Boost) · Q/E Luftbremsen · in der Kurve Luftbremse innen halten = Drift, kurz lösen und neu ziehen = Turbo-Stufe · Leertaste: am Boden Item feuern, im Sprung Barrel-Roll (Turbo bei der Landung) · hinter einem Gegner Windschatten, voll geladen ausscheren = Schleuder-Boost · Y/X seitwärts · in der Luft ↓ = Nase hoch, ↑ neu drücken = Nase runter (über den Absprung gehaltenes Gas verstellt die Nase nie)</div>`;
     this.menue.querySelector('.start').addEventListener('click', () => this.onStart && this.onStart(this.einst));
     this.menue.querySelector('.weiter').addEventListener('click', () => this.onWeiter && this.onWeiter());
     // Strecken-Karten (P2): Tippen = wählen, 🔗 = Teilen-Link
@@ -238,11 +241,22 @@ export class Hud {
     }
     // ROLLE-Taste (P1b): am Boden Energie-Boost, in der Luft Barrel-Roll; grau, wenn gerade nicht möglich
     if (z.taste) {
-      const txt = z.taste.boden && z.taste.boost ? '⚡ BOOST' : '⟲ ROLLE';
+      const feuer = z.taste.boden && z.item && z.item.art;
+      const txt = feuer ? `${z.item.zeichen} ${z.item.name}` : z.taste.boden && z.taste.boost ? '⚡ BOOST' : '⟲ ROLLE';
+      k.rolle.classList.toggle('feuer', !!feuer);
       if (k.rolle.textContent !== txt) k.rolle.textContent = txt;
       k.rolle.classList.toggle('boost', z.taste.boden && z.taste.boost);
-      k.rolle.classList.toggle('gesperrt', !z.taste.moeglich);
+      k.rolle.classList.toggle('gesperrt', !z.taste.moeglich && !feuer);
     }
+    // Items (Phase 2): Feld oben mittig, dreht während der Ziehung; Warnung, wenn ein Geschoss kommt
+    const it = z.item;
+    k.item.classList.toggle('da', !!it); if (it) {
+      if (k.itemZ.textContent !== it.zeichen) k.itemZ.textContent = it.zeichen;
+      if (k.itemN.textContent !== it.name) k.itemN.textContent = it.name;
+      k.item.classList.toggle('voll', !!it.art); k.item.classList.toggle('dreht', it.dreht);
+    }
+    const gef = it && it.gefahr ? it.gefahr : '';
+    k.gefahr.classList.toggle('an', !!gef); if (gef && k.gefahr.textContent !== gef) k.gefahr.textContent = gef;
     k.boost.style.transform = `scaleX(${Math.max(0, Math.min(1, z.boost))})`;
     this.hud.classList.toggle('boostet', z.boost > 0.05);
     k.magnet.classList.toggle('an', !!z.magnet);

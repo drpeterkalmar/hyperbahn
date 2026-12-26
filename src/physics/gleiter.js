@@ -23,6 +23,8 @@ const PUNKTE = [[1.6, 1.0, -0.2], [1.6, -1.0, -0.2], [-1.6, 1.0, -0.2], [-1.6, -
 const TRAEGHEIT = { vor: 0.6, links: 1.6, oben: 1.8 };   // je Masse (Rolle, Nicken, Gieren)
 const ABSTURZ_ZEIT = 1.6;   // s bis zum Respawn (bis 0.1.4; jetzt VORLAGE.bergung.zeit, ?bergung=0 = alt)
 const bergungZeit = () => (VORLAGE.bergung.zeit > 0 ? VORLAGE.bergung.zeit : ABSTURZ_ZEIT);
+export const EXPLOSION_ZEIT = 1.8;   // s bis zum Respawn nach einem Waffen-Treffer (Peter 08.10.: ~2 s)
+export const EMP_FAKTOR = 0.65;       // Höchsttempo unter EMP
 export const RESET_SPERRE = 1.0;   // s Doppelklick-Schutz des Reset-Knopfs
 
 export class Gleiter {
@@ -51,7 +53,9 @@ export class Gleiter {
     this.ereignisse = [];
     this.statistik = { abfluege: 0, sprungLandungen: 0, sprungAbstuerze: 0, wandTreffer: 0, pads: 0, ringe: 0, rollen: 0, sprunge: [],
       miniturbos: 0, driftStufen: [0, 0, 0, 0], startboost: 0, abgefangen: 0, dreher: 0, neustarts: 0, landebonus: 0, resets: 0, hartLandungen: 0,
-      energieBoosts: 0, boxZeit: 0, notlaufZeit: 0, flugBoosts: [0, 0, 0, 0], sogZeit: 0, schleuder: 0, kiResets: 0 };
+      energieBoosts: 0, boxZeit: 0, notlaufZeit: 0, flugBoosts: [0, 0, 0, 0], sogZeit: 0, schleuder: 0, kiResets: 0, explosionen: 0 };
+    this.empFrei = false;   // in Schutzzonen (vor Sprüngen) wirkt EMP nicht
+    this.emp = 0;   // s Schub-Störung durch eine EMP-Welle (game/waffen.js)
     this.setzeAuf(opt.s || 0, opt.u || 0, opt.v0 || 0);
   }
 
@@ -93,7 +97,7 @@ export class Gleiter {
     this.zeit += dt;
     if (this.zustand === 'absturz') {
       this.absturzZeit += dt;
-      if (this.absturzZeit >= bergungZeit()) this.respawn();
+      if (this.absturzZeit >= (this.absturzGrund === 'explosion' ? EXPLOSION_ZEIT : bergungZeit())) this.respawn();
       return;
     }
     const b = this.bahn, q = b.abfrage(this.p, this.hint, this.q);
@@ -227,6 +231,7 @@ export class Gleiter {
     const sogPlus = SOG.staerke * this.sog * this.sogNah * (1 - this.magnet);
     let vz = vmaxK * (1 + this.boost + this.mt + sogPlus + (rev ? rev.deckel : 0)) * (leer ? VE.notlauf : 1);
     if (this.boost <= 0) vz *= kurvenFaktor(lenk, dr.aktiv);
+    if (this.emp > 0) { this.emp -= dt; if (this.magnet < 0.5 && !this.empFrei) vz *= EMP_FAKTOR; }
     this.imRand = aufBahn && amBoden && Math.abs(q.u) > q.hw - GEFUEHL.randBreite;
     if (this.imRand && !this.randImmun) vz *= 1 - GEFUEHL.rand * (this.kl.rand / 0.30) * (this.boost > 0 ? 0.5 : 1);
     // Boost = Vollgas – außer die Luftbremse ist gezogen (P1b, Reserve: sonst käme man mit langer Reserve nicht vor Kurven runter)
@@ -675,6 +680,15 @@ export class Gleiter {
 
   ereignis(art, staerke, extra) {
     if (this.ereignisse.length < 64) this.ereignisse.push({ art, staerke, t: this.zeit, s: this.s, ...(extra || {}) });
+  }
+
+  // Waffen-Treffer (Phase 2): Explosion, Respawn nach EXPLOSION_ZEIT; zählt nicht als Abflug
+  explodiere(von = -1) {
+    if (this.zustand !== 'fahrt') return false;
+    this.zustand = 'absturz'; this.absturzZeit = 0; this.absturzGrund = 'explosion'; this.absprung = null;
+    this.statistik.explosionen++; this.drift.abbrechen(); this.emp = 0;
+    this.ereignis('explosion', 1, { von });
+    return true;
   }
 
   abgestuerzt(grund) {

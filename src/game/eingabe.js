@@ -21,7 +21,8 @@ export class Eingabe {
     this.tasten = new Set();
     this.touch = { lenk: 0, bremseL: 0, bremseR: 0, rolle: 0, aktiv: false };
     this.lenk = 0;
-    this.roh = { gas: 0, lenk: 0, bremseL: 0, bremseR: 0, nase: 0, rolle: 0, boost: 0, strafe: 0, autoGas: false };
+    this.roh = { gas: 0, lenk: 0, bremseL: 0, bremseR: 0, nase: 0, rolle: 0, boost: 0, strafe: 0, feuer: 0, autoGas: false };
+    this.rolleAlt = 0; this.feuerHalt = false;
     this.resetWunsch = false; this.gpReset = false;
     this.hochSperre = false; this.stickSperre = false;   // ↑ bzw. Stick vorn seit dem Boden gehalten → nickt nicht
     if (ziel) {
@@ -123,6 +124,12 @@ export class Eingabe {
       if (inLuft && Math.abs(ay) > 0.15 && (alt || ay > 0 || !this.stickSperre)) nase = ay;
     }
     this.lenk = gp && Math.abs(gp.axes[0] || 0) > 0.12 ? sollLenk : rampe(this.lenk, sollLenk, dt);
+    // Items: ein neuer Druck auf ROLLE/Leertaste/A am Boden feuert; über die Landung gehalten feuert nichts,
+    // und ein am Boden gedrücktes Feuern löst beim Abheben keine Rolle aus
+    const druck = rolle || boost ? 1 : 0;
+    if (druck && !this.rolleAlt) this.feuerHalt = !inLuft; else if (!druck) this.feuerHalt = false;
+    this.rolleAlt = druck; r.feuer = druck && this.feuerHalt ? 1 : 0;
+    if (this.waffen && this.feuerHalt) rolle = 0;
     r.autoGas = autoGas;   // P3: Gas kommt vom Touch-Automaten (die Fahrhilfe darf es vor Kurven zurücknehmen)
     r.gas = gas; r.lenk = this.lenk; r.bremseL = bl; r.bremseR = br; r.rolle = rolle; r.nase = nase; r.boost = boost; r.strafe = strafe;
     return r;
