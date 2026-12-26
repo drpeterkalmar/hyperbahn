@@ -546,7 +546,7 @@ function bild() {
       zeit: rennen.zeit - spielerT.rundenStart, beste: spielerT.beste, schild: VE.an ? g.schild : null,
       sog: g.sog, sogLade: g.sogZeit / SOG.lade, boost: Math.min(1, (g.boost + g.mt) / BOOST.deckel),
       magnet: !!(g.q.flags & F_MAGNET), speedOk: speedOk(g), countdown: rennen.countdown,
-      warn: VE.an && g.schild < VE.warnung, taste: tasteZustand(g), item: rennen.waffen ? itemZustand() : null,
+      warn: VE.an && g.schild < VE.warnung, taste: tasteZustand(g), item: rennen.waffen ? itemZustand() : null, weg: g.zustand === 'absturz' && g.absturzGrund === 'explosion',
     }, praes);
     document.body.classList.toggle('ruhig', blitze.reduziert);
     if (VORLAGE.flug.an) hud.flugMesser(!g.boden && g.zustand === 'fahrt', g.luftZeit, praes);

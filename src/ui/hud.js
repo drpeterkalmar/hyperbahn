@@ -260,7 +260,7 @@ export class Hud {
     k.boost.style.transform = `scaleX(${Math.max(0, Math.min(1, z.boost))})`;
     this.hud.classList.toggle('boostet', z.boost > 0.05);
     k.magnet.classList.toggle('an', !!z.magnet);
-    k.speed.classList.toggle('an', z.speedOk !== null && z.speedOk !== undefined);
+    k.speed.classList.toggle('an', z.speedOk !== null && z.speedOk !== undefined && !z.weg);   // weg = gerade explodiert
     k.speed.classList.toggle('schlecht', z.speedOk === false);
     k.speed.textContent = z.speedOk === false ? 'MEHR TEMPO!' : 'SPEED OK';
     k.countdown.textContent = z.countdown > 0 ? String(Math.ceil(z.countdown)) : '';

@@ -47,7 +47,8 @@ body.ruhig .schild.warn i { animation: none; }
 .item.voll { border-color: var(--gelb); box-shadow: 0 0 14px rgba(255, 190, 0, 0.5); }
 .item.dreht span { opacity: 0.7; }
 .gefahr { top: 27%; color: #fff; background: rgba(150, 0, 20, 0.88); border: 2px solid #ff4040; border-radius: 10px; padding: 5px 12px; font-weight: 700; text-shadow: none; white-space: nowrap; letter-spacing: 0.08em; }
-.gefahr.an { animation: puls 0.25s infinite alternate; }
+@keyframes gefahr { from { opacity: 0.88; border-color: #ff4040; } to { opacity: 1; border-color: #ffd400; } }
+.gefahr.an { animation: gefahr 0.25s infinite alternate; }
 body.ruhig .gefahr.an { animation: none; }
 .boost i { background: linear-gradient(90deg, var(--magenta), var(--gelb)); box-shadow: var(--glow-m); }
 .hinweis { position: absolute; left: 50%; transform: translateX(-50%); font-weight: 800; letter-spacing: 0.25em; font-size: clamp(14px, 3.2vmin, 22px); opacity: 0; transition: opacity 0.2s; }

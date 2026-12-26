@@ -2,6 +2,17 @@
 
 Kurzfassung je Version; Details in den Berichten (`*_BERICHT.md`).
 
+## NEU (Phase 2: Waffen und Items)
+- **Item-Boxen** auf jeder Strecke (5–9 Reihen zu vier Boxen), Ziehung nach Platz: hinten gibt es die stärkeren Items.
+- **Items:** Boost-Zelle (1× oder 3×), Überladung, Phasen-Turbo (unverwundbar), Schild (fängt einen Treffer ab), Mine,
+  Puls-Schuss (Dreher, prallt an Wänden ab), Lenkrakete, Spitzenjäger (jagt den Ersten), EMP-Welle (bremst alle anderen 2 s).
+- **Treffer:** der Gleiter explodiert und ist nach 1,8 s wieder da, danach 5 s unverwundbar (Gegner 3 s).
+- **Bedienung:** ROLLE-Taste bzw. Leertaste feuert am Boden, im Sprung bleibt sie die Barrel-Roll. Warnung mit Abstand, wenn eine Rakete kommt.
+- **Schutzzonen:** 500 m vor Sprüngen, in Magnet- und Röhren-Stücken trifft nichts; Item-Schub endet vor Kuppen, die kurz vor einer Schlucht liegen.
+- **Gegner** setzen Items ein und umfahren gelegte Minen (je nach Stufe unterschiedlich gut).
+- Menü „Waffen & Items: An/Aus“; Rennen mit Waffen haben eigene Bestzeiten, ohne Waffen fährt alles wie in 0.1.19.
+- Schalter: `?items=0` (ohne Waffen), `?items=hb|ref` (Verteilung), `?rennseed=`. Tests: `tests/node/test_waffen.mjs`, Bot-Rennen: `tools/waffen_rennen.mjs`.
+
 ## 0.1.19 – 26.10.2026 (P3 Etappe 2: weniger Ruckeln, schnellerer Start)
 - **Vorwärmen im Menü:** sobald Strecke und Gleiter-Modelle da sind, werden alle Gleiter der Aufstellung, Funken,
   Windschatten-Schlieren, Bergungs-Drohne, Minikarte und die Renn-Durchgänge des Kino-Looks einmal unsichtbar gerechnet
