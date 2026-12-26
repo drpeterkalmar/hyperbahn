@@ -15,5 +15,6 @@ Status ändert nur Peter. Je Version alle Zeilen mit `gilt` prüfen, mit Standar
 | A09 | „Zusammenstöße mit anderen Gleitern sind sehr hart“: weicher | 0.1.x | gilt | Node: „Weicher Stoß“ | grün |
 | A10 | „Kamera clippt im Looping durch den Boden“ | 0.1.1 | gilt | Node: „Kamera bleibt über der Fahrbahn“ | grün |
 | A11 | „Waffen hart: Gleiter explodieren, Respawn nach ~2 s“ (08.10.) | 0.1.20 | gilt | `tests/node/test_waffen.mjs`; live: Wiederkehr nach 1,8 s | grün |
+| A12 | Start hält Netzaussetzer aus, sonst Knopf zum Neuladen (26.12., wie Stuntbahn) | 0.1.21 | gilt | `tests/test_start_netz.py` | neu in 0.1.21 |
 
 Bekannt rot, kein Wunsch von Peter: `wueste: KI-Gate` (Wandtreffer 0,41 statt höchstens 0,36 je Gleiter-Minute), schon vor 0.1.20.

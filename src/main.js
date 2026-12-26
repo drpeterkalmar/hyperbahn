@@ -145,7 +145,15 @@ async function wechsleStrecke(id) {
   const e = finde(id) || finde(STANDARD_STRECKE);
   if (bahn && bahn.id === e.id) return plaene ? bahn : planFertig;   // P3: Pläne noch im Worker → darauf warten
   const nr = ++ladeNr;
-  const [b, km] = await Promise.all([ladeStrecke(e.id), e.kulisse()]);
+  let geladen;
+  try { geladen = await Promise.all([ladeStrecke(e.id), e.kulisse()]); } catch (f) {   // 0.1.21: Netz weg → Meldung und neuer Versuch (index.html) statt dunklem Bild
+    if (nr === ladeNr && window.__startFehler) {
+      try { const u = new URL(location.href); u.searchParams.set('strecke', e.id); history.replaceState(null, '', u.toString()); } catch { /* file:// */ }
+      window.__startFehler(f, !!(cup && cup.k));
+    }
+    throw f;
+  }
+  const [b, km] = geladen;
   if (nr !== ladeNr) return null;   // inzwischen eine andere Strecke gewählt
   laeuft = false;
   for (const m of meshes) { scene.remove(m.gruppe); scene.remove(m.spur); }
@@ -640,7 +648,7 @@ function vorwaermenEnde() {
 ladend = q.get('cup') === '1' && cupBereit() ? waehleStrecke('cup') : wechsleStrecke(startWahl());
 szeneBereit.then(() => requestAnimationFrame(bild));   // P3: erstes Bild, sobald Bahn + Kulisse stehen (Pläne evtl. noch im Worker)
 ladend.then(() => {
-  performance.mark('hb-strecke-bereit');
+  performance.mark('hb-strecke-bereit'); window.__startOk && window.__startOk();
   // Vorwärmen erst, wenn das Menü steht und die Modelle geladen sind (nicht vor dem ersten Bild)
   modelle.then(() => setTimeout(() => vorwaermen(), 300));
   modelle.then(() => setTimeout(tonFrueh, 1200));

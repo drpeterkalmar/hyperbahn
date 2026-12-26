@@ -79,6 +79,42 @@
     var m = /[?&]strecke=([a-z-]+)/.exec(location.search); if (m) id = m[1] === 'lang' ? 'megastadt-lang' : m[1];
     (V[id] || V.megastadt || []).forEach(function (h) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = h; document.head.appendChild(l); });
   })();
+  // 0.1.21 (wie Stuntbahn 2.4.1): Der Start fängt sich nach einem Netzaussetzer selbst. Zweimal lädt die Seite von allein neu, danach kommt ein
+  // Knopf (die App vom Home-Bildschirm hat keinen zum Neuladen). Steht hier samt Aussehen, damit es auch greift, wenn Modul oder CSS fehlen.
+  window.__startOk = function () {
+    try { sessionStorage.removeItem('hb_start'); } catch (e) {}
+    var b = document.getElementById('startfehler'); if (b) b.remove();
+    // fehlt im Offline-Speicher etwas, lädt es der Service-Worker jetzt in Ruhe nach
+    var c = 'serviceWorker' in navigator && navigator.serviceWorker.controller; if (c) setTimeout(function () { c.postMessage('pruefen'); }, 4000);
+  };
+  window.__startFehler = function (e, nurKnopf) {   // nurKnopf: mitten im Cup nie ungefragt neu laden
+    if (window.__neuLaden) return;
+    var t = String(e && e.message || e), netz = /load failed|failed to fetch|networkerror|respondwith|import|network|modul/i.test(t), n = 9;
+    try { n = +sessionStorage.getItem('hb_start') || 0; } catch (x) {}
+    var b = document.getElementById('startfehler');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'startfehler'; b.setAttribute('role', 'alert');
+      b.style.cssText = 'position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;background:#05060e;color:#fff;font:17px/1.4 system-ui,sans-serif;text-align:center;pointer-events:auto';
+      b.innerHTML = '<b style="font-size:32px;letter-spacing:2px;color:#2ee6ff">HYPERBAHN</b><p style="margin:0;max-width:420px"></p>'; document.body.appendChild(b);
+    }
+    var p = b.querySelector('p');
+    if (netz && !nurKnopf && n < 2) {
+      window.__neuLaden = 1; try { sessionStorage.setItem('hb_start', n + 1); } catch (x) {}
+      p.textContent = 'Verbindung kurz weg – neuer Versuch …'; setTimeout(function () { location.reload(); }, 800 + 1700 * n); return;
+    }
+    p.textContent = netz ? 'Keine Verbindung zum Netz. Bitte WLAN oder Mobilfunk prüfen und neu laden.' : 'Fehler beim Start: ' + t;
+    if (document.getElementById('startneu')) return;
+    var k = document.createElement('button'); k.id = 'startneu'; k.type = 'button'; k.textContent = 'Neu laden';
+    k.style.cssText = 'min-height:52px;min-width:190px;padding:12px 28px;border:0;border-radius:12px;background:#2ee6ff;color:#05060e;font:700 18px system-ui,sans-serif'; b.appendChild(k);
+    k.onclick = function () {
+      k.disabled = true; k.textContent = 'Lädt …'; try { sessionStorage.removeItem('hb_start'); } catch (x) {}
+      var los = function () { location.reload(); };
+      // Netz ist da → Service-Worker abmelden (kommt mit dem Menü wieder), falls er selbst klemmt; ohne Netz bleibt er
+      if (!('serviceWorker' in navigator)) return los();
+      setTimeout(los, 6000);
+      fetch('manifest.webmanifest?neu=' + Date.now(), { cache: 'no-store', method: 'HEAD' }).then(function (r) { return r.ok ? navigator.serviceWorker.getRegistration() : null; }).then(function (r) { return r && r.unregister(); }).then(los, los);
+    };
+  };
   window.__swRegistrieren = function () {};
   if ('serviceWorker' in navigator && !/[?&]nosw/.test(location.search) && (location.protocol === 'https:' || /[?&]sw=1/.test(location.search))) {
     var hadCtl = !!navigator.serviceWorker.controller, swDa = false;
@@ -89,10 +125,10 @@
     if (hadCtl) window.__swRegistrieren();   // schon installiert: sofort (Update-Prüfung)
     addEventListener('load', function () { setTimeout(window.__swRegistrieren, 20000); });
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (hadCtl && document.body.dataset.mode === 'menu') location.reload();
+      if (hadCtl && document.body.dataset.mode === 'menu') { window.__neuLaden = 1; location.reload(); }
     });
   }
 </script>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/main.js" onerror="__startFehler('Modul nicht geladen')"></script>
 </body>
 </html>

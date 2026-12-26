@@ -78,14 +78,17 @@ h = hashlib.sha256()
 for f in hashed:
     if f == 'src/build.js': continue  # enthält selbst die Version
     h.update(f.encode()); h.update(open(os.path.join(ROOT, f), 'rb').read())
+tpl = open(os.path.join(ROOT, 'tools', 'sw.template.js'), encoding='utf-8').read()
+h.update(tpl.encode())   # 0.1.21: geänderte Service-Worker-Logik = neue Version
 ver = h.hexdigest()[:10]
 # Hyperbahn-Vorbau: feste Version per Argument (python tools/update_sw.py --version vorbau) – Cache-Busting über den
 # Inhalts-Hash macht der Heavy-Job mit dem normalen Aufruf ohne Argument.
 import sys
 if '--version' in sys.argv: ver = sys.argv[sys.argv.index('--version') + 1]
-tpl = open(os.path.join(ROOT, 'tools', 'sw.template.js'), encoding='utf-8').read()
-out = tpl.replace('__VERSION__', ver).replace('__ASSETS__', ',\n  '.join("'" + f + "'" for f in files))
-open(os.path.join(ROOT, 'sw.js'), 'w', encoding='utf-8', newline='\n').write(out)
 open(os.path.join(ROOT, 'src', 'build.js'), 'w', encoding='utf-8', newline='\n').write(f"export const BUILD = '{ver}';\n")
+# 0.1.21: Prüfsumme je Datei (erst jetzt, build.js steht) – der Service-Worker übernimmt Unverändertes aus der alten Version
+summe = lambda f: hashlib.sha256(open(os.path.join(ROOT, f), 'rb').read()).hexdigest()[:16]
+out = tpl.replace('__VERSION__', ver).replace('__ASSETS__', ',\n  '.join(f"'{f}': '{summe(f)}'" for f in files))
+open(os.path.join(ROOT, 'sw.js'), 'w', encoding='utf-8', newline='\n').write(out)
 size = sum(os.path.getsize(os.path.join(ROOT, f)) for f in files)
 print('sw.js Version', ver, len(files), 'Dateien', round(size / 1e6, 2), 'MB')

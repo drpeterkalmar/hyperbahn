@@ -2,6 +2,11 @@
 
 Kurzfassung je Version; Details in den Berichten (`*_BERICHT.md`).
 
+## 0.1.21 – 26.12.2026 (Start bei Netzaussetzern)
+- **Kein dunkles Bild mehr bei kurzem Netzaussetzer** (gleiche Schwachstelle wie an der Stuntbahn): jede Datei wird bis zu dreimal nachgefragt,
+  danach lädt das Spiel zweimal selbst neu, erst dann kommt ein Knopf „Neu laden“. Mitten im Cup lädt nichts ungefragt neu.
+- **Updates laden nur Geändertes**, ein unterbrochenes Update macht dort weiter, wo es war. Test: `tests/test_start_netz.py`.
+
 ## 0.1.20 – 26.12.2026 (Phase 2: Waffen und Items)
 - **Item-Boxen** auf jeder Strecke (5–9 Reihen zu vier Boxen), Ziehung nach Platz: hinten gibt es die stärkeren Items.
 - **Items:** Boost-Zelle (1× oder 3×), Überladung, Phasen-Turbo (unverwundbar), Schild (fängt einen Treffer ab), Mine,
